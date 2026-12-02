@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Registro de asistencia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: claro y directo, para usarse con una mano en la calle.
+   IDEA: un reloj checador de bolsillo.
+   PICTURE: el reloj grande en vivo arriba; abajo, dos botones enormes.
+   COLOUR/TYPE: cielo #4fb3e8, tinta #10223a, naranja #ff7a1a para "entrada"; Outfit + Inter.
+   LAYOUT: una sola columna, pasos numerados, botones al alcance del pulgar. */
+:root{color-scheme:light;--sky:#4fb3e8;--ink:#10223a;--org:#ff7a1a;--bg:#fff;--soft:#eef6fb;--line:#d5e3ee;--mut:#4a5b70;--ok:#1a7f4b;--bad:#c62828}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:520px;margin:0 auto}
+header{background:var(--sky);padding:18px 20px 22px}
+h1{font:600 20px/1.2 Outfit,system-ui,sans-serif;margin:0}
+.clock{font:700 clamp(56px,18vw,80px)/1 Outfit,system-ui,sans-serif;margin:8px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.date{font-weight:500}
+main{padding:20px 20px 32px}
+.step{margin-bottom:22px}
+.lbl{font:600 17px/1.3 Outfit,system-ui,sans-serif;margin:0 0 8px}
+input[type=search]{width:100%;font:16px Inter,system-ui,sans-serif;padding:12px 14px;border:2px solid var(--line);border-radius:12px;color:var(--ink);background:#fff}
+input:focus,button:focus-visible,.btn:focus-within{outline:3px solid var(--org);outline-offset:2px}
+.list{list-style:none;margin:8px 0 0;padding:0;max-height:264px;overflow-y:auto;border:2px solid var(--line);border-radius:12px}
+.list button{display:block;width:100%;text-align:left;font:16px Inter,system-ui,sans-serif;padding:12px 14px;min-height:48px;border:0;border-bottom:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.list li:last-child button{border-bottom:0}
+.list .empty{padding:12px 14px;color:var(--mut)}
+.chosen{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--soft);border-radius:12px;padding:8px 8px 8px 14px;font-weight:600;font-size:18px}
+.link{background:none;border:0;color:var(--ink);text-decoration:underline;font:500 15px Inter,system-ui,sans-serif;padding:8px 10px;min-height:44px;cursor:pointer}
+.status{display:flex;gap:12px;align-items:flex-start;background:var(--soft);border-radius:12px;padding:12px 14px}
+.dot{flex:none;width:14px;height:14px;border-radius:50%;margin-top:5px;background:#9aa9b8}
+.status.ok .dot{background:var(--ok)}.status.bad .dot{background:var(--bad)}
+.status.wait .dot{animation:pulse .9s infinite alternate}
+@keyframes pulse{to{opacity:.25}}
+.status b{display:block}.status small{display:block;color:var(--mut);font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:600 16px Inter,system-ui,sans-serif;cursor:pointer}
+.photo{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.photo img{width:64px;height:64px;object-fit:cover;border-radius:10px}
+.actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:4px}
+.big{min-height:88px;border:0;border-radius:16px;font:700 20px/1.15 Outfit,system-ui,sans-serif;color:#fff;cursor:pointer;padding:8px}
+.in{background:var(--org)}.out{background:var(--ink)}
+.big:disabled{opacity:.3;cursor:not-allowed}
+.hint{color:var(--mut);font-size:15px;margin:12px 0 0;text-align:center}
+.err{color:var(--bad);font-weight:600}
+.pend{background:#fff4e8;border:2px solid var(--org);border-radius:12px;padding:10px 14px;margin-bottom:18px;font-size:15px}
+.pend .link{padding:4px 0;min-height:0}
+.done{position:fixed;inset:0;background:var(--ink);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.done.show{display:flex}
+.done svg{width:92px;height:92px}
+.done h2{font:700 30px/1.1 Outfit,system-ui,sans-serif;margin:18px 0 8px}
+.done .t{font:700 60px/1 Outfit,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.done p{margin:8px 0 0;max-width:32ch}
+.done .btn{margin-top:24px;background:#fff;border-color:#fff;min-width:160px}
+.demo{font-size:13px;color:var(--mut);text-align:center;margin-top:24px}
+@media (prefers-reduced-motion:reduce){.status.wait .dot{animation:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Registro de asistencia</h1>
+  <div class="clock" id="clock">--:--</div>
+  <div class="date" id="date"></div>
+</div></header>
+
+<main class="wrap">
+  <div class="pend" id="pend" hidden></div>
+
+  <section class="step">
+    <p class="lbl">1. ¿Quién eres?</p>
+    <div id="pick">
+      <input type="search" id="q" placeholder="Escribe tu nombre…" autocomplete="off" aria-label="Buscar tu nombre">
+      <ul class="list" id="list"><li class="empty">Cargando nombres…</li></ul>
+    </div>
+    <div class="chosen" id="chosen" hidden><span id="who"></span><button class="link" id="change" type="button">Cambiar</button></div>
+  </section>
+
+  <section class="step">
+    <p class="lbl">2. Tu ubicación</p>
+    <div class="status wait" id="loc"><span class="dot"></span><div><b id="locT">Buscando tu ubicación…</b><small id="locS">Si el teléfono pregunta, toca «Permitir».</small></div></div>
+    <button class="link" id="retry" type="button" hidden>Intentar de nuevo</button>
+  </section>
+
+  <section class="step" id="fotoStep">
+    <p class="lbl" id="fotoLbl">3. Foto (opcional)</p>
+    <div class="photo">
+      <label class="btn"><input type="file" id="foto" accept="image/*" capture="user" hidden><span id="fotoTxt">Tomar foto</span></label>
+      <img id="prev" alt="Tu foto" hidden>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button class="big in" id="bIn" type="button" disabled>Registrar entrada</button>
+    <button class="big out" id="bOut" type="button" disabled>Registrar salida</button>
+  </div>
+  <p class="hint" id="hint">Elige tu nombre y espera tu ubicación.</p>
+  <p class="demo" id="demo" hidden>Modo demostración: los nombres son de ejemplo y no se guarda nada.</p>
+</main>
+
+<div class="done" id="done" role="dialog" aria-modal="true" aria-labelledby="dT">
+  <svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="44" fill="#ff7a1a"/><path d="M28 50l13 13 27-29" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h2 id="dT">Entrada registrada</h2>
+  <div class="t" id="dH"></div>
+  <p id="dN"></p>
+  <p id="dX"></p>
+  <button class="btn" id="dOk" type="button">Listo</button>
+</div>
+
+<script>
+{
+/* ===== CONFIGURACIÓN ===== */
+const CONFIG = {
+  // Déjalo vacío si la página se abre desde la liga de Apps Script (lo normal).
+  // Solo si alojas este archivo en otro sitio, pon aquí la URL /exec de Apps Script.
+  API_URL: 'https://script.google.com/macros/s/AKfycbx14-nu8wqIgwDXjlJKkNi3H1_vO3gwpFhnLBU6PO9iKfAEhD77XW4_-WflKBBwktoJ0g/exec',
+  // 'opcional' | 'obligatoria' | 'no'
+  FOTO: 'opcional'
+};
+/* ========================= */
+
+const $ = id => document.getElementById(id);
+const GAS = typeof google !== 'undefined' && google.script && google.script.run;
+const DEMO = !GAS && !CONFIG.API_URL;
+const EJEMPLO = ['Ana López','Carlos Ramírez','Daniela Torres','Fernando Cruz','Gabriela Méndez','Jorge Hernández','Laura Sánchez','Luis Martínez','María Fernanda Ruiz','Ricardo Gómez','Sofía Castillo','Valeria Ortiz'];
+
+let nombres = [], nombre = null, pos = null, fotoData = null, enviando = false, watchId = null;
+
+const LS = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const hhmm = d => d.toLocaleTimeString('es-MX', {hour: '2-digit', minute: '2-digit'});
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+/* Reloj */
+function tick() {
+  const n = new Date();
+  $('clock').textContent = hhmm(n);
+  const f = n.toLocaleDateString('es-MX', {weekday: 'long', day: 'numeric', month: 'long'});
+  $('date').textContent = f.charAt(0).toUpperCase() + f.slice(1);
+}
+tick(); setInterval(tick, 1000);
+
+/* Comunicación con Google Sheets */
+function api(accion, datos) {
+  if (DEMO) return new Promise(r => setTimeout(() => r(accion === 'nombres' ? {ok: true, nombres: EJEMPLO} : {ok: true, hora: hhmm(new Date())}), 600));
+  if (GAS) return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej).api(accion, datos || {}));
+  return fetch(CONFIG.API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({accion, datos})}).then(r => r.json());
+}
+
+/* Paso 1: nombre */
+function pintarLista() {
+  const q = norm($('q').value);
+  const f = nombres.filter(n => norm(n).includes(q));
+  $('list').innerHTML = f.length
+    ? f.map(n => `<li><button type="button" data-n="${esc(n)}">${esc(n)}</button></li>`).join('')
+    : `<li class="empty">${nombres.length ? 'No encontramos ese nombre. Avisa a tu supervisor.' : 'No se pudo cargar la lista. Revisa tu señal y vuelve a abrir la página.'}</li>`;
+}
+function elegir(n) {
+  nombre = n; LS.set('nombre', n);
+  $('who').textContent = n; $('pick').hidden = true; $('chosen').hidden = false; listo();
+}
+$('list').addEventListener('click', e => { const b = e.target.closest('button[data-n]'); if (b) elegir(b.dataset.n); });
+$('q').addEventListener('input', pintarLista);
+$('change').addEventListener('click', () => {
+  nombre = null; $('pick').hidden = false; $('chosen').hidden = true; $('q').value = ''; pintarLista(); $('q').focus(); listo();
+});
+function cargarNombres() {
+  api('nombres').then(r => {
+    if (!r || !r.ok) throw new Error(r && r.error);
+    nombres = r.nombres || []; LS.set('nombresCache', nombres); iniciarNombres();
+  }).catch(() => { nombres = LS.get('nombresCache', []); iniciarNombres(); });
+}
+function iniciarNombres() {
+  pintarLista();
+  const guardado = LS.get('nombre', null);
+  if (guardado && nombres.includes(guardado)) elegir(guardado);
+}
+
+/* Paso 2: ubicación */
+function locEstado(cls, t, s) {
+  $('loc').className = 'status ' + cls; $('locT').textContent = t; $('locS').textContent = s; $('retry').hidden = cls !== 'bad';
+}
+function ubicar() {
+  if (!navigator.geolocation) { locEstado('bad', 'Tu navegador no permite ubicación', 'Abre esta liga en Chrome o Safari.'); return; }
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  locEstado('wait', 'Buscando tu ubicación…', 'Si el teléfono pregunta, toca «Permitir».');
+  watchId = navigator.geolocation.watchPosition(p => {
+    pos = {lat: p.coords.latitude, lng: p.coords.longitude, prec: Math.round(p.coords.accuracy), t: Date.now()};
+    locEstado('ok', 'Ubicación lista', `Precisión aproximada: ${pos.prec} m`); listo();
+  }, err => {
+    if (pos && Date.now() - pos.t < 5 * 60 * 1000) return; // conserva una ubicación reciente
+    pos = null;
+    const m = err.code === 1
+      ? ['Ubicación bloqueada', 'Activa el permiso de ubicación para esta página en los ajustes del navegador y toca «Intentar de nuevo».']
+      : ['No pudimos obtener tu ubicación', 'Revisa que la ubicación (GPS) del teléfono esté encendida y toca «Intentar de nuevo».'];
+    locEstado('bad', m[0], m[1]); listo();
+  }, {enableHighAccuracy: true, timeout: 25000, maximumAge: 60000});
+}
+$('retry').addEventListener('click', ubicar);
+
+/* Paso 3: foto */
+if (CONFIG.FOTO === 'no') $('fotoStep').hidden = true;
+if (CONFIG.FOTO === 'obligatoria') $('fotoLbl').textContent = '3. Foto';
+$('foto').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  $('fotoTxt').textContent = 'Procesando…';
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+    const k = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(img.src);
+    fotoData = c.toDataURL('image/jpeg', 0.7);
+    $('prev').src = fotoData; $('prev').hidden = false; $('fotoTxt').textContent = 'Cambiar foto';
+  } catch (err) { fotoData = null; $('fotoTxt').textContent = 'Tomar foto'; }
+  listo();
+});
+function limpiarFoto() { fotoData = null; $('foto').value = ''; $('prev').hidden = true; $('fotoTxt').textContent = 'Tomar foto'; }
+
+/* Botones */
+function listo(msgErr) {
+  const fotoOk = CONFIG.FOTO !== 'obligatoria' || !!fotoData;
+  const ok = !!(nombre && pos && fotoOk && !enviando);
+  $('bIn').disabled = $('bOut').disabled = !ok;
+  const h = $('hint');
+  h.className = msgErr ? 'hint err' : 'hint';
+  h.textContent = msgErr || (!nombre ? 'Elige tu nombre.' : !pos ? 'Esperando tu ubicación…' : !fotoOk ? 'Toma tu foto para continuar.' : 'Toca el botón que corresponda.');
+}
+async function registrar(tipo) {
+  if (enviando || !nombre || !pos) return;
+  enviando = true; listo();
+  const b = tipo === 'Entrada' ? $('bIn') : $('bOut'); const txt = b.textContent; b.textContent = 'Enviando…';
+  const reg = {id: uid(), nombre, tipo, lat: pos.lat, lng: pos.lng, prec: pos.prec, horaTel: new Date().toISOString(), foto: fotoData, disp: navigator.userAgent.slice(0, 150)};
+  let errServidor = null;
+  try {
+    const r = await api('registrar', reg);
+    if (r && r.ok) mostrar(tipo, r.hora, false);
+    else errServidor = (r && r.error) || 'No se pudo registrar. Intenta de nuevo.';
+  } catch (e) {
+    const p = LS.get('pendientes', []); p.push(reg);
+    if (!LS.set('pendientes', p)) { delete reg.foto; LS.set('pendientes', p); }
+    mostrar(tipo, hhmm(new Date()), true);
+  }
+  enviando = false; b.textContent = txt;
+  if (!errServidor) limpiarFoto();
+  listo(errServidor); pintarPendientes();
+}
+$('bIn').addEventListener('click', () => registrar('Entrada'));
+$('bOut').addEventListener('click', () => registrar('Salida'));
+
+function mostrar(tipo, hora, pendiente) {
+  $('dT').textContent = tipo === 'Entrada' ? 'Entrada registrada' : 'Salida registrada';
+  $('dH').textContent = hora;
+  $('dN').textContent = nombre;
+  $('dX').textContent = pendiente
+    ? 'Sin señal: quedó guardada en tu teléfono y se enviará sola cuando vuelvas a abrir esta página con señal.'
+    : `Ubicación guardada (±${pos ? pos.prec : '?'} m).` + (DEMO ? ' Demostración: no se guardó nada.' : '');
+  $('done').classList.add('show'); $('dOk').focus();
+}
+$('dOk').addEventListener('click', () => $('done').classList.remove('show'));
+
+/* Registros guardados sin señal */
+function pintarPendientes() {
+  const n = LS.get('pendientes', []).length;
+  $('pend').hidden = !n;
+  if (n) $('pend').innerHTML = `Tienes ${n} registro${n > 1 ? 's' : ''} sin enviar. <button class="link" id="pendGo" type="button">Enviar ahora</button>`;
+}
+let reintentando = false;
+async function enviarPendientes() {
+  if (reintentando || DEMO) return;
+  const p = LS.get('pendientes', []); if (!p.length) return;
+  reintentando = true;
+  const quedan = [];
+  for (const reg of p) {
+    try { const r = await api('registrar', reg); if (!r || !r.ok) throw 0; } catch (e) { quedan.push(reg); }
+  }
+  LS.set('pendientes', quedan); reintentando = false; pintarPendientes();
+}
+$('pend').addEventListener('click', e => { if (e.target.id === 'pendGo') enviarPendientes(); });
+window.addEventListener('online', enviarPendientes);
+setInterval(enviarPendientes, 60000);
+
+/* Inicio */
+if (DEMO) $('demo').hidden = false;
+cargarNombres();
+ubicar();
+pintarPendientes();
+enviarPendientes();
+listo();
+}
+</script>
+</body>
+</html>
