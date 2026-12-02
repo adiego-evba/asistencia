@@ -30,6 +30,7 @@ input:focus,button:focus-visible,.btn:focus-within{outline:3px solid var(--org);
 .list{list-style:none;margin:8px 0 0;padding:0;max-height:264px;overflow-y:auto;border:2px solid var(--line);border-radius:12px}
 .list button{display:block;width:100%;text-align:left;font:16px Inter,system-ui,sans-serif;padding:12px 14px;min-height:48px;border:0;border-bottom:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 .list li:last-child button{border-bottom:0}
+.list small,.chosen small{display:block;color:var(--mut);font:400 13px/1.3 Inter,system-ui,sans-serif}
 .list .empty{padding:12px 14px;color:var(--mut)}
 .chosen{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--soft);border-radius:12px;padding:8px 8px 8px 14px;font-weight:600;font-size:18px}
 .link{background:none;border:0;color:var(--ink);text-decoration:underline;font:500 15px Inter,system-ui,sans-serif;padding:8px 10px;min-height:44px;cursor:pointer}
@@ -77,7 +78,7 @@ input:focus,button:focus-visible,.btn:focus-within{outline:3px solid var(--org);
       <input type="search" id="q" placeholder="Escribe tu nombre…" autocomplete="off" aria-label="Buscar tu nombre">
       <ul class="list" id="list"><li class="empty">Cargando nombres…</li></ul>
     </div>
-    <div class="chosen" id="chosen" hidden><span id="who"></span><button class="link" id="change" type="button">Cambiar</button></div>
+    <div class="chosen" id="chosen" hidden><span><span id="who"></span><small id="whoP"></small></span><button class="link" id="change" type="button">Cambiar</button></div>
   </section>
 
   <section class="step">
@@ -158,14 +159,15 @@ function api(accion, datos) {
 /* Paso 1: nombre */
 function pintarLista() {
   const q = norm($('q').value);
-  const f = nombres.filter(n => norm(n).includes(q));
+  const f = nombres.filter(e => norm(e.n + ' ' + e.p).includes(q));
   $('list').innerHTML = f.length
-    ? f.map(n => `<li><button type="button" data-n="${esc(n)}">${esc(n)}</button></li>`).join('')
+    ? f.map(e => `<li><button type="button" data-n="${esc(e.n)}">${esc(e.n)}${e.p ? `<small>${esc(e.p)}</small>` : ''}</button></li>`).join('')
     : `<li class="empty">${nombres.length ? 'No encontramos ese nombre. Avisa a tu supervisor.' : 'No se pudo cargar la lista. Revisa tu señal y vuelve a abrir la página.'}</li>`;
 }
 function elegir(n) {
   nombre = n; LS.set('nombre', n);
-  $('who').textContent = n; $('pick').hidden = true; $('chosen').hidden = false; listo();
+  const e = nombres.find(x => x.n === n);
+  $('who').textContent = n; $('whoP').textContent = e && e.p ? e.p : ''; $('pick').hidden = true; $('chosen').hidden = false; listo();
 }
 $('list').addEventListener('click', e => { const b = e.target.closest('button[data-n]'); if (b) elegir(b.dataset.n); });
 $('q').addEventListener('input', pintarLista);
@@ -175,13 +177,16 @@ $('change').addEventListener('click', () => {
 function cargarNombres() {
   api('nombres').then(r => {
     if (!r || !r.ok) throw new Error(r && r.error);
-    nombres = r.nombres || []; LS.set('nombresCache', nombres); iniciarNombres();
-  }).catch(() => { nombres = LS.get('nombresCache', []); iniciarNombres(); });
+    nombres = aLista(r.embajadores || r.nombres); LS.set('nombresCache', nombres); iniciarNombres();
+  }).catch(() => { nombres = aLista(LS.get('nombresCache', [])); iniciarNombres(); });
+}
+function aLista(a) {
+  return (Array.isArray(a) ? a : []).map(x => typeof x === 'string' ? {n: x, p: ''} : {n: String(x.n || ''), p: String(x.p || '')}).filter(x => x.n);
 }
 function iniciarNombres() {
   pintarLista();
   const guardado = LS.get('nombre', null);
-  if (guardado && nombres.includes(guardado)) elegir(guardado);
+  if (guardado && nombres.some(x => x.n === guardado)) elegir(guardado);
 }
 
 /* Paso 2: ubicación */
